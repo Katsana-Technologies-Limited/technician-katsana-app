@@ -237,7 +237,8 @@ export default function InstallationProgressScreen() {
   const bothRecharged = activationSucceeded && rechargeSucceeded;
   const continueInstallation = () => {
     setModalOpen(false);
-    navigation.navigate(startedNow ? "StartInstallation" : "InstallationForm", { id });
+    // Always through the vehicle info step first (pre-filled when saved).
+    navigation.navigate("StartInstallation", { id });
   };
   // Already fully recharged on arrival: no modal, just Continue.
   const modalVisible =

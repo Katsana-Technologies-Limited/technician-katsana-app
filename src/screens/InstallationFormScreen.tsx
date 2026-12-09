@@ -245,7 +245,10 @@ export default function InstallationFormScreen() {
 
   const goBack = () => {
     if (step === 1) {
-      navigation.navigate("StartInstallation", { id });
+      // Came from the vehicle info screen: go back to it, not a second copy.
+      const routes = navigation.getState().routes;
+      if (routes[routes.length - 2]?.name === "StartInstallation") navigation.goBack();
+      else navigation.navigate("StartInstallation", { id });
       return;
     }
     setStep((s) => Math.max(1, s - 1));

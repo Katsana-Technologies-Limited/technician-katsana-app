@@ -46,7 +46,7 @@ interface AuthContextValue {
   // after 15 minutes without activity (here or on the backend), else null.
   logoutReason: "idle" | null;
   // Re-fetches the technician's own row (photo, in practice) after a
-  // self-service update on ProfileScreen - verify-auth already returns the
+  // self-service update on ProfileScreen - auth/profile already returns the
   // full technicianInfo shape, so it doubles as a refresh call.
   refreshTechnician: () => Promise<void>;
   // Fingerprint login (lib/auth.ts): phone has a sensor with a finger
@@ -111,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const token = await getToken();
         if (!token) return;
         try {
-          const res = await api.get("/api/technician/verify-auth");
+          const res = await api.get("/api/technician/auth/profile");
           if (res.data?.authenticated) {
             lastActivityRef.current = Date.now();
             setTechnician(res.data.technicianInfo);
@@ -267,7 +267,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshTechnician = async () => {
     try {
-      const res = await api.get("/api/technician/verify-auth");
+      const res = await api.get("/api/technician/auth/profile");
       if (res.data?.authenticated) {
         setTechnician(res.data.technicianInfo);
       }

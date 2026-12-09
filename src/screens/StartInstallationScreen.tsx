@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, KeyboardAvoidingView, Platform } from "react-native";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -35,6 +35,28 @@ export default function StartInstallationScreen() {
       .catch(() => setVehicleTypes([]));
   }, []);
 
+  const [form, setForm] = useState({
+    vehicleNumber: "",
+    chassisNumber: "",
+    engineNumber: "",
+    vehicleType: "",
+  });
+  // Coming back via Continue Installation: show what's already saved.
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || !detail || !vehicleTypes.length) return;
+    prefilled.current = true;
+    const saved = detail.installation;
+    const vehicle = detail.vehicle;
+    const typeId = saved?.vehicle_type_id ?? vehicle?.vehicle_type_id;
+    setForm({
+      vehicleNumber: saved?.registration_no || vehicle?.registration_no || "",
+      chassisNumber: saved?.chassis_no || vehicle?.chassis_no || "",
+      engineNumber: saved?.engine_no || vehicle?.engine_no || "",
+      vehicleType: vehicleTypes.find((v) => v.id === typeId)?.name || "",
+    });
+  }, [detail, vehicleTypes]);
+
   // Defensive guard against reaching this screen for a job that's already
   // done - the wizard is locked once Completed (see InstallationFormScreen).
   if (detail?.assignment?.status === "Completed") {
@@ -42,15 +64,8 @@ export default function StartInstallationScreen() {
     return null;
   }
 
-  const [form, setForm] = useState({
-    vehicleNumber: "",
-    chassisNumber: "",
-    engineNumber: "",
-    vehicleType: "",
-  });
-
   const handleNext = async () => {
-    if (!form.vehicleNumber.trim() || !form.chassisNumber.trim() || !form.vehicleType) {
+    if (!form.vehicleNumber.trim() || !form.vehicleType) {
       Alert.alert("Please fill in all required fields");
       return;
     }
@@ -63,7 +78,7 @@ export default function StartInstallationScreen() {
       // every later step uses.
       await api.patch(`/api/technician/assignments/${id}/installation`, {
         registration_no: form.vehicleNumber.trim(),
-        chassis_no: form.chassisNumber.trim(),
+        chassis_no: form.chassisNumber.trim() || null,
         engine_no: form.engineNumber.trim() || null,
         vehicle_type_id: selectedType?.id,
       });
@@ -101,7 +116,6 @@ export default function StartInstallationScreen() {
             />
             <Input
               label="Chassis Number"
-              required
               placeholder="Enter chassis number"
               value={form.chassisNumber}
               onChangeText={(v) => setForm((f) => ({ ...f, chassisNumber: v }))}
